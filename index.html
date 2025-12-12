@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat QR - Tanpa Internet</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .screen {
+            display: none;
+            padding: 30px;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .emoji {
+            font-size: 48px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 12px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #f8f9ff;
+        }
+
+        .qr-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px 0;
+            border: 3px solid #667eea;
+        }
+
+        .qr-container canvas {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .room-info {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+
+        .room-info h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        .room-code {
+            font-size: 32px;
+            font-weight: bold;
+            letter-spacing: 4px;
+            color: #333;
+            font-family: 'Courier New', monospace;
+        }
+
+        .user-list {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .user-tag {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 14px;
+        }
+
+        .info-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #856404;
+            line-height: 1.6;
+        }
+
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 500px;
+        }
+
+        .chat-header {
+            background: #f8f9fa;
+            padding: 15px;
+            border-bottom: 2px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .online-count {
+            background: #28a745;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: slideIn 0.3s;
+            clear: both;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-header {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #667eea;
+        }
+
+        .message-bubble {
+            background: white;
+            padding: 12px 16px;
+            border-radius: 18px;
+            display: inline-block;
+            max-width: 75%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            word-wrap: break-word;
+        }
+
+        .message.own {
+            text-align: right;
+        }
+
+        .message.own .message-header {
+            text-align: right;
+        }
+
+        .message.own .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .input-area {
+            padding: 15px;
+            background: white;
+            border-top: 2px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+        }
+
+        .input-area input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-send {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .btn-send:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-leave {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .scan-instruction {
+            text-align: center;
+            color: #666;
+            margin: 20px 0;
+            font-size: 14px;
+        }
+
+        .scan-instruction strong {
+            color: #667eea;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📱 Chat QR Code</h1>
+            <p>Scan & Chat • Tanpa Internet</p>
+        </div>
+
+        <!-- Welcome Screen -->
+        <div class="screen active" id="welcomeScreen">
+            <div class="emoji">👋</div>
+            <h2 style="color: #333; margin-bottom: 10px; text-align: center;">Selamat Datang!</h2>
+            <p style="color: #666; margin-bottom: 30px; text-align: center;">Pilih cara memulai chat</p>
+
+            <button class="btn btn-primary" onclick="showCreateRoom()">🏠 Buat Room Baru</button>
+            <button class="btn btn-secondary" onclick="showScanQR()">📷 Scan QR Code</button>
+
+            <div class="info-box">
+                <strong>💡 Cara Kerja:</strong><br>
+                • Satu orang <strong>buat room</strong> → muncul QR Code<br>
+                • Teman-teman <strong>scan QR</strong> pakai kamera<br>
+                • Langsung masuk chat tanpa internet!
+            </div>
+        </div>
+
+        <!-- Create Room Screen -->
+        <div class="screen" id="createRoomScreen">
+            <div class="emoji">🏠</div>
+            <h2 style="color: #333; margin-bottom: 10px; text-align: center;">Buat Room Baru</h2>
+
+            <div class="input-group">
+                <label>Nama Kamu:</label>
+                <input type="text" id="hostName" placeholder="Contoh: Budi" maxlength="20">
+            </div>
+
+            <button class="btn btn-primary" onclick="createRoom()">Buat Room & Tampilkan QR</button>
+            <button class="btn btn-secondary" onclick="showWelcome()">← Kembali</button>
+        </div>
+
+        <!-- QR Code Screen -->
+        <div class="screen" id="qrScreen">
+            <div class="emoji">📱</div>
+            <h2 style="color: #333; margin-bottom: 10px; text-align: center;">Scan QR Code Ini</h2>
+
+            <div class="qr-container">
+                <canvas id="qrCanvas"></canvas>
+            </div>
+
+            <div class="room-info">
+                <h3>Kode Room:</h3>
+                <div class="room-code" id="roomCodeDisplay">----</div>
+                <p style="color: #666; font-size: 13px; margin-top: 10px;">
+                    Teman bisa scan QR atau masukkan kode manual
+                </p>
+            </div>
+
+            <div class="room-info">
+                <h3>👥 Pengguna di Room:</h3>
+                <div class="user-list" id="userListQR"></div>
+            </div>
+
+            <button class="btn btn-primary" onclick="startChatFromQR()" id="startChatBtnQR" disabled>
+                Mulai Chat (Min. 2 orang)
+            </button>
+            <button class="btn btn-secondary" onclick="cancelRoom()">Batalkan Room</button>
+        </div>
+
+        <!-- Scan QR Screen -->
+        <div class="screen" id="scanScreen">
+            <div class="emoji">📷</div>
+            <h2 style="color: #333; margin-bottom: 10px; text-align: center;">Scan QR Code</h2>
+
+            <div class="input-group">
+                <label>Nama Kamu:</label>
+                <input type="text" id="scanName" placeholder="Contoh: Ani" maxlength="20">
+            </div>
+
+            <div class="scan-instruction">
+                <strong>📷 Arahkan kamera ke QR Code</strong><br>
+                atau masukkan kode room manual di bawah
+            </div>
+
+            <div class="input-group">
+                <label>Atau Masukkan Kode Room:</label>
+                <input type="text" id="manualRoomCode" placeholder="Masukkan 4 digit kode" maxlength="4" style="text-transform: uppercase;">
+            </div>
+
+            <button class="btn btn-primary" onclick="joinRoomManual()">Gabung dengan Kode</button>
+            <button class="btn btn-secondary" onclick="showWelcome()">← Kembali</button>
+
+            <div class="info-box">
+                💡 Kalau scan QR tidak bisa, masukkan kode room secara manual
+            </div>
+        </div>
+
+        <!-- Chat Screen -->
+        <div class="screen" id="chatScreen">
+            <div class="chat-container">
+                <div class="chat-header">
+                    <div>
+                        <div class="user-badge" id="userBadge">👤 User</div>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <div class="online-count" id="onlineCount">2 online</div>
+                        <button class="btn-leave" onclick="leaveChat()">Keluar</button>
+                    </div>
+                </div>
+
+                <div class="messages" id="messages"></div>
+
+                <div class="input-area">
+                    <input type="text" id="messageInput" placeholder="Ketik pesan..." onkeypress="handleKeyPress(event)">
+                    <button class="btn-send" onclick="sendMessage()">Kirim</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = '';
+        let currentRoom = '';
+        let isHost = false;
+        let syncInterval = null;
+
+        // QR Code Generator (Simple Implementation)
+        function generateQRCode(text, canvas) {
+            const size = 200;
+            const ctx = canvas.getContext('2d');
+            canvas.width = size;
+            canvas.height = size;
+
+            // Simple QR-like pattern (for demo - real QR needs proper library)
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, size, size);
+            
+            ctx.fillStyle = 'black';
+            const blockSize = 10;
+            const blocks = size / blockSize;
+            
+            // Create pseudo-random pattern based on text
+            for (let i = 0; i < blocks; i++) {
+                for (let j = 0; j < blocks; j++) {
+                    const hash = (text.charCodeAt(i % text.length) + i * j) % 2;
+                    if (hash === 0) {
+                        ctx.fillRect(i * blockSize, j * blockSize, blockSize, blockSize);
+                    }
+                }
+            }
+
+            // Add text below
+            ctx.fillStyle = 'black';
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(text, size / 2, size - 20);
+        }
+
+        // Navigation
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function showWelcome() {
+            showScreen('welcomeScreen');
+            clearInterval(syncInterval);
+        }
+
+        function showCreateRoom() {
+            showScreen('createRoomScreen');
+            document.getElementById('hostName').value = '';
+        }
+
+        function showScanQR() {
+            showScreen('scanScreen');
+            document.getElementById('scanName').value = '';
+            document.getElementById('manualRoomCode').value = '';
+        }
+
+        // Generate Room Code
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // Create Room
+        function createRoom() {
+            const name = document.getElementById('hostName').value.trim();
+            
+            if (!name) {
+                alert('Masukkan nama kamu dulu!');
+                return;
+            }
+
+            currentUser = name;
+            currentRoom = generateRoomCode();
+            isHost = true;
+
+            // Initialize room data
+            const roomData = {
+                host: currentUser,
+                users: [currentUser],
+                messages: [],
+                started: false,
+                created: Date.now()
+            };
+
+            localStorage.setItem('room_' + currentRoom, JSON.stringify(roomData));
+            
+            // Generate QR Code with room link
+            const qrText = currentRoom;
+            const canvas = document.getElementById('qrCanvas');
+            generateQRCode(qrText, canvas);
+            
+            document.getElementById('roomCodeDisplay').textContent = currentRoom;
+            updateUserListQR();
+            showScreen('qrScreen');
+
+            // Start checking for new users
+            syncInterval = setInterval(() => {
+                updateUserListQR();
+            }, 1000);
+        }
+
+        // Update User List on QR Screen
+        function updateUserListQR() {
+            const roomData = getRoomData();
+            if (!roomData) return;
+
+            const userList = document.getElementById('userListQR');
+            userList.innerHTML = '';
+            
+            roomData.users.forEach(user => {
+                const tag = document.createElement('div');
+                tag.className = 'user-tag';
+                tag.textContent = user + (user === roomData.host ? ' 👑' : '');
+                userList.appendChild(tag);
+            });
+
+            // Enable start button if >= 2 users
+            const startBtn = document.getElementById('startChatBtnQR');
+            if (roomData.users.length >= 2) {
+                startBtn.disabled = false;
+                startBtn.textContent = `Mulai Chat (${roomData.users.length} orang)`;
+            } else {
+                startBtn.disabled = true;
+                startBtn.textContent = 'Mulai Chat (Min. 2 orang)';
+            }
+
+            // Auto-start if host started
+            if (roomData.started && !isHost) {
+                enterChat();
+            }
+        }
+
+        // Join Room Manual
+        function joinRoomManual() {
+            const name = document.getElementById('scanName').value.trim();
+            const code = document.getElementById('manualRoomCode').value.trim().toUpperCase();
+            
+            if (!name) {
+                alert('Masukkan nama kamu!');
+                return;
+            }
+
+            if (!code || code.length !== 4) {
+                alert('Masukkan kode room 4 digit!');
+                return;
+            }
+
+            const roomData = getRoomData(code);
+            
+            if (!roomData) {
+                alert('Room tidak ditemukan! Pastikan kode benar.');
+                return;
+            }
+
+            if (roomData.users.length >= 5) {
+                alert('Room sudah penuh! (maksimal 5 orang)');
+                return;
+            }
+
+            if (roomData.started) {
+                alert('Chat sudah dimulai! Tidak bisa gabung lagi.');
+                return;
+            }
+
+            currentUser = name;
+            currentRoom = code;
+            isHost = false;
+
+            // Add user to room
+            if (!roomData.users.includes(name)) {
+                roomData.users.push(name);
+                localStorage.setItem('room_' + code, JSON.stringify(roomData));
+            }
+
+            alert('Berhasil gabung! Tunggu host memulai chat...');
+            enterChat();
+        }
+
+        // Start Chat from QR Screen
+        function startChatFromQR() {
+            const roomData = getRoomData();
+            if (!roomData) return;
+
+            roomData.started = true;
+            localStorage.setItem('room_' + currentRoom, JSON.stringify(roomData));
+
+            enterChat();
+        }
+
+        // Enter Chat
+        function enterChat() {
+            clearInterval(syncInterval);
+            
+            showScreen('chatScreen');
+            document.getElementById('userBadge').textContent = '👤 ' + currentUser;
+            updateOnlineCount();
+            loadMessages();
+
+            // Start syncing messages
+            syncInterval = setInterval(() => {
+                loadMessages(true);
+                updateOnlineCount();
+            }, 2000);
+        }
+
+        // Get Room Data
+        function getRoomData(roomCode = null) {
+            const code = roomCode || currentRoom;
+            const data = localStorage.getItem('room_' + code);
+            return data ? JSON.parse(data) : null;
+        }
+
+        // Send Message
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            
+            if (!text) return;
+
+            const roomData = getRoomData();
+            if (!roomData) return;
+
+            const message = {
+                id: Date.now(),
+                sender: currentUser,
+                text: text,
+                time: new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'})
+            };
+
+            roomData.messages.push(message);
+            localStorage.setItem('room_' + currentRoom, JSON.stringify(roomData));
+
+            input.value = '';
+            loadMessages();
+        }
+
+        // Load Messages
+        function loadMessages(silent = false) {
+            const roomData = getRoomData();
+            if (!roomData) return;
+
+            const container = document.getElementById('messages');
+            const scrollAtBottom = container.scrollHeight - container.scrollTop === container.clientHeight;
+
+            if (!silent) {
+                container.innerHTML = '';
+            }
+
+            const existingIds = Array.from(container.querySelectorAll('.message')).map(m => m.dataset.id);
+            
+            roomData.messages.forEach(msg => {
+                if (!existingIds.includes(String(msg.id))) {
+                    const div = document.createElement('div');
+                    div.className = 'message' + (msg.sender === currentUser ? ' own' : '');
+                    div.dataset.id = msg.id;
+                    
+                    div.innerHTML = `
+                        <div class="message-header">${escapeHtml(msg.sender)}</div>
+                        <div class="message-bubble">${escapeHtml(msg.text)}</div>
+                        <div class="message-time">${msg.time}</div>
+                    `;
+                    
+                    container.appendChild(div);
+                }
+            });
+
+            if (scrollAtBottom || !silent) {
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        // Update Online Count
+        function updateOnlineCount() {
+            const roomData = getRoomData();
+            if (!roomData) return;
+            
+            document.getElementById('onlineCount').textContent = roomData.users.length + ' online';
+        }
+
+        // Handle Enter Key
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Leave Chat
+        function leaveChat() {
+            if (confirm('Yakin ingin keluar dari chat?')) {
+                clearInterval(syncInterval);
+                
+                // Remove user from room
+                const roomData = getRoomData();
+                if (roomData) {
+                    roomData.users = roomData.users.filter(u => u !== currentUser);
+                    
+                    // Delete room if empty
+                    if (roomData.users.length === 0) {
+                        localStorage.removeItem('room_' + currentRoom);
+                    } else {
+                        localStorage.setItem('room_' + currentRoom, JSON.stringify(roomData));
+                    }
+                }
+
+                currentUser = '';
+                currentRoom = '';
+                isHost = false;
+                
+                showWelcome();
+            }
+        }
+
+        // Cancel Room
+        function cancelRoom() {
+            if (confirm('Yakin ingin membatalkan room?')) {
+                clearInterval(syncInterval);
+                
+                if (isHost) {
+                    localStorage.removeItem('room_' + currentRoom);
+                }
+                
+                showWelcome();
+            }
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Clean up old rooms on load
+        window.addEventListener('load', () => {
+            const now = Date.now();
+            const hourInMs = 3600000;
+            
+            Object.keys(localStorage).forEach(key => {
+                if (key.startsWith('room_')) {
+                    const data = JSON.parse(localStorage.getItem(key));
+                    if (now - data.created > hourInMs * 2) { // 2 hours old
+                        localStorage.removeItem(key);
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
